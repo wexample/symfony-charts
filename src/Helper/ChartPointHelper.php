@@ -2,10 +2,30 @@
 
 namespace Wexample\SymfonyCharts\Helper;
 
+use Symfony\Component\HttpFoundation\Request;
+use Wexample\SymfonyCharts\Api\Controller\ChartPointController;
 use Wexample\SymfonyCharts\Entity\ChartPoint;
 
 class ChartPointHelper
 {
+    /**
+     * What a chart is asked, as its parameters (ComputedDataInterface): its
+     * period (`from`, `to`), what it is about (`scope`) and the locale its
+     * categories and series are worded in — what a provider computes from,
+     * the key its points are kept under. One reading more adds to it.
+     *
+     * @return array{from: string, to: string, scope: string, locale: string}
+     */
+    public static function getRequestParameters(Request $request): array
+    {
+        return [
+            'from' => (string) $request->query->get(ChartPointController::QUERY_OPTION_FROM, ''),
+            'to' => (string) $request->query->get(ChartPointController::QUERY_OPTION_TO, ''),
+            'scope' => (string) $request->query->get(ChartPointController::QUERY_OPTION_SCOPE, ''),
+            'locale' => $request->getLocale(),
+        ];
+    }
+
     /**
      * The points of one series, one per category of the axis and in its
      * order. A category the values do not hold gets `missing` — null by

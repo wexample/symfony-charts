@@ -9,6 +9,7 @@ use Wexample\SymfonyApi\Api\Attribute\ApiAccess;
 use Wexample\SymfonyApi\Api\Attribute\QueryOption\StringQueryOption;
 use Wexample\SymfonyApi\Api\Class\ApiResponse;
 use Wexample\SymfonyApi\Api\Controller\AbstractApiController;
+use Wexample\SymfonyApi\Service\ComputedDataService;
 use Wexample\SymfonyCharts\Api\Normalizer\Entity\ChartPoint\DefaultChartPointNormalizer;
 use Wexample\SymfonyCharts\Service\ChartPointProviderRegistry;
 use Wexample\SymfonyHelpers\Controller\AbstractController;
@@ -21,7 +22,8 @@ use Wexample\SymfonyHelpers\Controller\AbstractController;
  * asks for; `scope` what the chart is about — a project, an account, by its
  * id —, for a chart a page draws of one record among several. The provider
  * reads them from the request, checks the scope as it checks any access,
- * and ignores what it has no use for.
+ * and ignores what it has no use for; its points kept, or computed after the
+ * answer, as its class says (ComputedDataService).
  */
 #[Route(path: '_api/chart-point/', name: 'api_chart_point_')]
 #[ApiAccess(ApiAccess::CONTROLLER, "the chart's provider checks the scope it is asked about")]
@@ -46,12 +48,13 @@ class ChartPointController extends AbstractApiController
         Request $request,
         ChartPointProviderRegistry $registry,
         DefaultChartPointNormalizer $normalizer,
+        ComputedDataService $computed,
     ): ApiResponse {
         $chart = (string) self::getQueryOptionValue($request, self::QUERY_OPTION_CHART, '');
         $provider = $registry->get($chart)
             ?? throw new NotFoundHttpException(sprintf('No chart is named "%s".', $chart));
 
-        $points = $provider->getPoints($request);
+        $points = $computed->provide($provider, $request);
 
         return self::apiResponseCollection(
             $normalizer->normalizeCollection(is_array($points) ? $points : iterator_to_array($points, false))

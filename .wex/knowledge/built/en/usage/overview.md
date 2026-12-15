@@ -20,9 +20,10 @@ Its id is `Uuid::v5` of the chart, the series and the category: the same point a
 
 ## Serving a chart
 
-Implement `ChartPointProviderInterface` in the application; it is autoconfigured, nothing to declare:
+Implement `ChartPointProviderInterface` in the application; it is autoconfigured, nothing to declare. A chart's points are computed data (symfony-api, `usage/computed-data`): what they are of read from the request, the reader's right checked, the points computed from that alone — kept, or computed after the answer, as `#[Computed]` says:
 
 ```php
+#[Computed(maxAge: 300, stale: 3600, defer: true)]
 class LoomLoadChartPointProvider implements ChartPointProviderInterface
 {
     public static function getChartName(): string
@@ -30,7 +31,18 @@ class LoomLoadChartPointProvider implements ChartPointProviderInterface
         return 'loom-load';
     }
 
-    public function getPoints(Request $request): iterable
+    // Its period, its scope, its locale: the key its points are kept under.
+    public function getParameters(Request $request): array
+    {
+        return ChartPointHelper::getRequestParameters($request);
+    }
+
+    public function denyUnlessGranted(array $parameters): void
+    {
+        $this->access->denyUnlessGranted();
+    }
+
+    public function compute(array $parameters): iterable
     {
         $groups = $this->groups->names();
 
@@ -42,7 +54,7 @@ class LoomLoadChartPointProvider implements ChartPointProviderInterface
 }
 ```
 
-`GET /_api/chart-point/list?chart=loom-load` then answers with the standard entity collection (`data.items` of `{type, entity, metadata, relationships}`). An unknown chart name is a 404. The query holds the chart name, a period and a scope — `symfony-api` refuses an option no attribute declares. The provider reads the request's locale to word the categories: `symfony-translations` answers an api call in the language of the page it comes from.
+`GET /_api/chart-point/list?chart=loom-load` then answers with the standard entity collection (`data.items` of `{type, entity, metadata, relationships}`). An unknown chart name is a 404. The query holds the chart name, a period and a scope — `symfony-api` refuses an option no attribute declares. The provider reads the request's locale into its parameters to word the categories (`ChartPointHelper::getRequestParameters()` does): `symfony-translations` answers an api call in the language of the page it comes from, and points kept in one language are not served in another.
 
 `ChartPointHelper::series()` builds one series over a whole axis: one point per category, in the axis order, `missing` (null by default) where the values hold nothing. `seriesFromList()` takes the values in the order of the categories.
 
@@ -52,8 +64,8 @@ class LoomLoadChartPointProvider implements ChartPointProviderInterface
 
 ## A period
 
-`GET /_api/chart-point/list` takes `from` and `to` besides `chart`: ISO dates, `to` excluded, what a chart following the page's period-nav sends (`chart(…, { period: true })` in symfony-charts-ds). The provider reads them from the request it is given; one with no period ignores them.
+`GET /_api/chart-point/list` takes `from` and `to` besides `chart`: ISO dates, `to` excluded, what a chart following the page's period-nav sends (`chart(…, { period: true })` in symfony-charts-ds). The provider reads them into its parameters; one with no period leaves them out, so that every period shares its points.
 
 ## A scope
 
-`scope` is what the chart is about when a page draws it for one record among several — a project's activity, an account's spend —, by its id. The provider reads it from the request and checks it as it checks any access: a scope the user cannot read is a 404 or a 403, never another record's points. `chart(…, { scope: project.id })` in symfony-charts-ds sends it.
+`scope` is what the chart is about when a page draws it for one record among several — a project's activity, an account's spend —, by its id. The provider reads it into its parameters and checks it in `denyUnlessGranted()`, on every request, kept points or not: a scope the user cannot read is a 404 or a 403, never another record's points. `chart(…, { scope: project.id })` in symfony-charts-ds sends it.

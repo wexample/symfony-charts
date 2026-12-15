@@ -22,7 +22,16 @@ class SalesChartPointProvider implements ChartPointProviderInterface
         return 'sales';
     }
 
-    public function getPoints(Request $request): iterable
+    public function getParameters(Request $request): array
+    {
+        return [];
+    }
+
+    public function denyUnlessGranted(array $parameters): void
+    {
+    }
+
+    public function compute(array $parameters): iterable
     {
         return [];
     }
