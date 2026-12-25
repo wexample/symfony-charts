@@ -1,6 +1,6 @@
 # symfony-charts
 
-Version: 7.0.4
+Version: 8.0.0
 
 Charts for Symfony: chart points as entities, served by one list endpoint
 
