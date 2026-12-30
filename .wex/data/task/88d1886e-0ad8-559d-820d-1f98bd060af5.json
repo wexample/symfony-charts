@@ -1,0 +1,8 @@
+{
+    "title": "Graphiques par période",
+    "status": "open",
+    "content": "Reste de `done/extract-from-network.md` (network : graphiques navigables par année).\n\n- Des options de requête en plus du nom du graphique (année, période) : symfony-api refuse aujourd'hui tout paramètre non déclaré ; les déclarer par provider.\n- Un composant `chart-period` (navigation par année ou mois autour d'un `chart()`), qui attend le composant de navigation par période du design system (`symfony-design-system/.wex/journal/todo/extract-from-network.md`, étape 6).\n- Un test kernel de l'endpoint `/api/chart-point/list` (seul le helper est testé).",
+    "author": "agent:main",
+    "date_created": "2026-10-09",
+    "journal_id": "chart-period"
+}
